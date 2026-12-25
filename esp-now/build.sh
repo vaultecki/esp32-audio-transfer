@@ -5,8 +5,11 @@
 
 set -e
 
-SENDER_PORT="/dev/ttyUSB0"
-RECEIVER_PORT="/dev/ttyUSB1"
+cd "$(dirname "$0")"
+
+# Überschreibbar, z.B.: SENDER_PORT=/dev/ttyACM0 ./build.sh
+SENDER_PORT="${SENDER_PORT:-/dev/ttyUSB0}"
+RECEIVER_PORT="${RECEIVER_PORT:-/dev/ttyUSB1}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -97,8 +100,7 @@ monitor_receiver() {
 # Funktion: Clean
 clean_all() {
     echo -e "${YELLOW}Cleaning all build artifacts...${NC}"
-    cd sender && cargo clean && cd ..
-    cd receiver && cargo clean && cd ..
+    cargo clean
     echo -e "${GREEN}✓ Cleaned${NC}"
     echo ""
 }

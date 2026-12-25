@@ -2,6 +2,28 @@
 
 ESP32 Audio-Streaming-System mit ESP-NOW.
 
+> **Stand:** Sender und Empfänger bauen für den ESP32-S3, sind aber noch nicht auf
+> Hardware getestet. **Es kommt noch kein Audio an**, siehe [Bekannte Probleme](#bekannte-probleme).
+> Die Leistungsdaten weiter unten sind Zielwerte, keine Messwerte.
+
+## Projektstruktur
+
+| Ordner | Inhalt |
+|--------|--------|
+| `sender/` | Firmware: SPDIF (DIR9001) → ESP-NOW |
+| `receiver/` | Firmware: ESP-NOW → DAC (PCM5102) |
+| `common/` | ADPCM und Paketformat, auf dem PC testbar |
+
+Zielboard ist das **ESP32-S3-DevKitC-1 (N16R8)**. GPIO22 bis 25 gibt es dort nicht,
+GPIO26 bis 37 sind intern für Flash und PSRAM belegt und dürfen nicht benutzt werden.
+
+## Bekannte Probleme
+
+- Ein voller I2S-Block ergibt ein Paket von etwa 1074 Bytes. ESP-NOW erlaubt 250, der Sender verwirft es.
+- Der Sender meldet die Broadcast-Adresse mit Verschlüsselung an. Das unterstützt ESP-NOW nicht.
+- Die ADPCM-Kodierung hat vertauschte Bitgewichte und eine falsche Indextabelle, das Signal wird unbrauchbar.
+- Paketverlust, Taktdrift und ein Neustart des Senders werden nicht behandelt.
+
 ## 🌟 Features v1.0
 
 | Feature | Beschreibung                    | Qualität |
@@ -18,13 +40,13 @@ ESP32 Audio-Streaming-System mit ESP-NOW.
 ## 📋 Hardware-Anforderungen
 
 ### Sender-Seite
-- ✅ ESP32 DevKit Board (~8€)
+- ✅ ESP32-S3-DevKitC-1 N16R8 (~8€)
 - ✅ DIR9001 SPDIF Receiver Modul (~12€)
 - ✅ SSD1306 OLED Display 128×64 I2C (~5€)
 - ✅ SPDIF-Quelle (CD-Player, Toslink, etc.)
 
 ### Empfänger-Seite
-- ✅ ESP32 DevKit Board (~8€)
+- ✅ ESP32-S3-DevKitC-1 N16R8 (~8€)
 - ✅ PCM5102 DAC Modul (~6€)
 - ✅ SSD1306 OLED Display 128×64 I2C (~5€)
 - ✅ Aktiv-Lautsprecher oder Verstärker
@@ -41,37 +63,45 @@ Siehe [VERKABELUNG_V2.md](VERKABELUNG_V2.md) für detaillierte Anschluss-Pläne.
 **Kurzversion:**
 ```
 Sender:
-  DIR9001 → ESP32 (GPIO26,25,33)
-  OLED    → ESP32 (GPIO21,22)
+  DIR9001 → ESP32 (GPIO15,16,17)
+  OLED    → ESP32 (GPIO21,18)
 
 Empfänger:
-  ESP32 (GPIO26,25,33) → PCM5102
-  OLED    → ESP32 (GPIO21,22)
+  ESP32 (GPIO15,16,17) → PCM5102
+  OLED    → ESP32 (GPIO21,18)
 ```
 
 ### 2. Software installieren
 ```bash
 # Rust Toolchain
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-rustup target add xtensa-esp32-espidf
 
 # ESP32 Tools
-cargo install espup ldproxy cargo-espflash
+cargo install espup ldproxy espflash cargo-espflash
 espup install
 
 # Umgebungsvariablen
-source $HOME/.espup/export-esp.sh
+source $HOME/export-esp.sh
 ```
+
+**Arch/CachyOS:** Das `esp-clang` von ESP-IDF braucht noch `libxml2.so.2`:
+```bash
+sudo pacman -S libxml2-legacy
+```
+
+Die `Cargo.lock` nicht mit `cargo update` erneuern: Neuere Versionen von `ignore`,
+`globset` und `aligned` bauen nicht mit der esp-Toolchain 1.81. Der erste Build lädt
+ESP-IDF nach `.embuild/` (gut 3 GB).
 
 ### 3. Bauen & Flashen
 ```bash
 # Sender
 cd sender
-cargo espflash flash --release /dev/ttyUSB0
+cargo espflash flash --release --port /dev/ttyUSB0
 
 # Empfänger
-cd receiver
-cargo espflash flash --release /dev/ttyUSB1
+cd ../receiver
+cargo espflash flash --release --port /dev/ttyUSB1
 ```
 
 ### 4. Testen
@@ -135,8 +165,8 @@ const JITTER_BUFFER_SIZE: usize = 16384;
 
 ### ⚠️ WICHTIG: HMAC Secret ändern!
 ```rust
-// In BEIDEN Programmen identisch:
-const HMAC_SECRET: &[u8] = b"IhrEigenesGeheimnis32BytesHier!!";
+// In common/src/packet.rs, gilt für beide Programme:
+pub const HMAC_SECRET: &[u8] = b"IhrEigenesGeheimnis32BytesHier!!";
 //                            ^--- GENAU 32 Zeichen!
 ```
 
@@ -195,7 +225,7 @@ i2cdetect -y 0
 
 # Verkabelung:
 SDA → GPIO21
-SCL → GPIO22
+SCL → GPIO18
 VCC → 3.3V
 GND → GND
 ```
@@ -277,15 +307,20 @@ chmod +x build.sh
 ### Logs anzeigen
 ```bash
 # Sender:
-cargo espflash monitor /dev/ttyUSB0
+cargo espflash monitor --port /dev/ttyUSB0
 
 # Empfänger:
-cargo espflash monitor /dev/ttyUSB1
+cargo espflash monitor --port /dev/ttyUSB1
 ```
 
 ### Debug-Build
 ```bash
 cargo build  # Ohne --release für Debug-Symbole
+```
+
+### Tests auf dem PC
+```bash
+cargo +stable test -p common --target x86_64-unknown-linux-gnu
 ```
 
 ---

@@ -184,7 +184,7 @@ SSD1306         ESP32
 VCC      →      3.3V
 GND      →      GND
 SDA      →      GPIO21 (I2C0_SDA)
-SCL      →      GPIO22 (I2C0_SCL)
+SCL      →      GPIO18 (I2C0_SCL)
 ```
 
 ---

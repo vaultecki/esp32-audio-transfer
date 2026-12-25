@@ -10,9 +10,9 @@
     SPDIF Quelle                 DIR9001                    ESP32 #1
     ────────────                ────────────              ─────────────
    │            │              │            │            │             │
-   │   CD      │──Toslink──▶│ RX       DO │─I2S DATA─▶│ GPIO22      │
-   │   Player  │    oder      │          BCO│─I2S BCK──▶│ GPIO26      │
-   │   etc.    │   Coax       │         LRCO│─I2S WS───▶│ GPIO25      │
+   │   CD      │──Toslink──▶│ RX       DO │─I2S DATA─▶│ GPIO17      │
+   │   Player  │    oder      │          BCO│─I2S BCK──▶│ GPIO15      │
+   │   etc.    │   Coax       │         LRCO│─I2S WS───▶│ GPIO16      │
    │            │              │            │            │             │
    └────────────┘              │   3.3V     │            │  ┌────────┐ │
         44.1/48 kHz           │            │            │  │ ADPCM  │ │
@@ -54,9 +54,9 @@
                              │  │ Buffer │ │
                              │  └────┬───┘ │
                              │       │     │
-                             │ GPIO22 ├────┼─I2S DATA──┐
-                             │ GPIO26 ├────┼─I2S BCK───┤
-                             │ GPIO25 ├────┼─I2S WS────┤
+                             │ GPIO17 ├────┼─I2S DATA──┐
+                             │ GPIO15 ├────┼─I2S BCK───┤
+                             │ GPIO16 ├────┼─I2S WS────┤
                              └─────────────┘            │
                                                         │
                   ┌─────────────────────────────────────┤
