@@ -1,0 +1,19 @@
+[package]
+name = "udp-receiver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "udp-receiver"
+harness = false
+
+[dependencies]
+board.workspace = true
+common.workspace = true
+esp-idf-svc.workspace = true
+log.workspace = true
+anyhow.workspace = true
+
+[build-dependencies]
+embuild.workspace = true

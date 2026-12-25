@@ -1,14 +1,7 @@
 #[cfg(not(feature = "tone"))]
-mod spdif;
-#[cfg(not(feature = "tone"))]
-mod src;
+use board::source::spdif as source;
 #[cfg(feature = "tone")]
-mod tone;
-
-#[cfg(not(feature = "tone"))]
-use spdif as source;
-#[cfg(feature = "tone")]
-use tone as source;
+use board::source::tone as source;
 
 use board::{
     display::{self, Screen},
