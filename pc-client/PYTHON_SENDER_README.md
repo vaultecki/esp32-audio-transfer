@@ -27,8 +27,16 @@ Ohne `--device` wird das Standardgerät benutzt, das ist oft das Mikrofon.
 
 ## Den Ton des PCs aufnehmen
 
-- **Linux:** Sender starten, dann in `pavucontrol` unter „Aufnahme“ für Python den Monitor der
-  Lautsprecher wählen.
+- **Linux (PipeWire/PulseAudio):** Mit `--list` die Nummer des Geräts `pulse` nachsehen und damit
+  den Monitor der aktuellen Ausgabe aufnehmen, hier Nummer 6:
+  ```bash
+  # bash, zsh
+  PULSE_SOURCE=$(pactl get-default-sink).monitor python3 audio_sender.py --device 6
+  # fish
+  env PULSE_SOURCE=(pactl get-default-sink).monitor python3 audio_sender.py --device 6
+  ```
+  Alternativ den Sender normal starten und in `pavucontrol` unter „Aufnahme“ den Monitor wählen.
+  Meldungen wie „Cannot connect to server“ sind harmlos, PyAudio sucht dabei nach JACK.
 - **Windows:** In den Sound-Einstellungen unter „Aufnahme“ den „Stereomix“ aktivieren.
 - **macOS:** [BlackHole](https://existential.audio/blackhole/) installieren und als Ausgabe wählen.
 
