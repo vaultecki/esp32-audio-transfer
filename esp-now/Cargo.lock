@@ -104,6 +104,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "board"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "common",
+ "embedded-graphics",
+ "esp-idf-svc",
+ "log",
+ "ssd1306",
+]
+
+[[package]]
 name = "bstr"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1337,13 +1349,11 @@ name = "spdif-receiver"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "board",
  "common",
- "embedded-graphics",
  "embuild",
  "esp-idf-svc",
- "heapless",
  "log",
- "ssd1306",
 ]
 
 [[package]]
@@ -1351,13 +1361,11 @@ name = "spdif-sender"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "board",
  "common",
- "embedded-graphics",
  "embuild",
  "esp-idf-svc",
- "heapless",
  "log",
- "ssd1306",
 ]
 
 [[package]]

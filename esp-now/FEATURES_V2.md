@@ -1,5 +1,7 @@
 # 🚀 SPDIF Audio Streaming v1.0 - Feature Overview
 
+> Ursprünglicher Entwurf. Den tatsächlichen Stand beschreibt die [README](README.md).
+
 ## Neue Features in Version 1.0
 
 ### 1. ✨ 8-Bit ADPCM 

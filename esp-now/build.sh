@@ -33,6 +33,7 @@ show_menu() {
     echo "7) Sender Monitor"
     echo "8) Empfänger Monitor"
     echo "9) Clean all"
+    echo "t) Sender mit Testton flashen (ohne SPDIF)"
     echo "0) Beenden"
     echo ""
 }
@@ -64,6 +65,16 @@ flash_sender() {
     cargo espflash flash --release --port ${SENDER_PORT}
     cd ..
     echo -e "${GREEN}✓ Sender flashed successfully${NC}"
+    echo ""
+}
+
+# Funktion: Sender mit Testton flashen
+flash_tone() {
+    echo -e "${YELLOW}Flashing Testton-Sender to ${SENDER_PORT}...${NC}"
+    cd sender
+    cargo espflash flash --release --features tone --port ${SENDER_PORT}
+    cd ..
+    echo -e "${GREEN}✓ Testton-Sender flashed successfully${NC}"
     echo ""
 }
 
@@ -140,6 +151,9 @@ while true; do
             ;;
         9)
             clean_all
+            ;;
+        t)
+            flash_tone
             ;;
         0)
             echo -e "${GREEN}Auf Wiedersehen!${NC}"

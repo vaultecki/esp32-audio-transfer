@@ -2,9 +2,9 @@
 
 ESP32 Audio-Streaming-System mit ESP-NOW.
 
-> **Stand:** Sender und Empfänger bauen für den ESP32-S3, sind aber noch nicht auf
-> Hardware getestet. **Es kommt noch kein Audio an**, siehe [Bekannte Probleme](#bekannte-probleme).
-> Die Leistungsdaten weiter unten sind Zielwerte, keine Messwerte.
+> **Stand:** Sender und Empfänger bauen für den ESP32-S3, die Audio- und Paketlogik ist
+> auf dem PC getestet. **Auf echter Hardware lief noch nichts.** Die Leistungsdaten weiter
+> unten sind Zielwerte, keine Messwerte.
 
 ## Projektstruktur
 
@@ -12,27 +12,46 @@ ESP32 Audio-Streaming-System mit ESP-NOW.
 |--------|--------|
 | `sender/` | Firmware: SPDIF (DIR9001) → ESP-NOW |
 | `receiver/` | Firmware: ESP-NOW → DAC (PCM5102) |
-| `common/` | ADPCM und Paketformat, auf dem PC testbar |
+| `common/` | Codec, Paketformat, Wiedergabepuffer, auf dem PC testbar |
+| `board/` | Funk und Display, von beiden benutzt |
 
 Zielboard ist das **ESP32-S3-DevKitC-1 (N16R8)**. GPIO22 bis 25 gibt es dort nicht,
 GPIO26 bis 37 sind intern für Flash und PSRAM belegt und dürfen nicht benutzt werden.
 
-## Bekannte Probleme
+## Funkstrecke testen (ohne DIR9001, DAC und Display)
 
-- Ein voller I2S-Block ergibt ein Paket von etwa 1074 Bytes. ESP-NOW erlaubt 250, der Sender verwirft es.
-- Der Sender meldet die Broadcast-Adresse mit Verschlüsselung an. Das unterstützt ESP-NOW nicht.
-- Die ADPCM-Kodierung hat vertauschte Bitgewichte und eine falsche Indextabelle, das Signal wird unbrauchbar.
-- Paketverlust, Taktdrift und ein Neustart des Senders werden nicht behandelt.
+Der Sender kann statt SPDIF einen Testton schicken (440 Hz links, 660 Hz rechts):
+```bash
+(cd sender && cargo espflash flash --release --features tone --port /dev/ttyUSB0)
+(cd receiver && cargo espflash flash --release --port /dev/ttyUSB1 --monitor)
+```
+Der Empfänger meldet alle 5 Sekunden empfangene und verlorene Pakete, Pufferstand und
+Taktkorrektur. Gut ist: rund 408 Pakete pro Sekunde, Puffer um 50 %, keine Unterläufe.
+
+## Funkprotokoll
+
+- **Unicast** mit festen MAC-Adressen aus `common/src/packet.rs`, von ESP-NOW verschlüsselt,
+  bestätigt und bei Bedarf wiederholt. Genau ein Empfänger, kein Pairing.
+- **Pakete:** 249 Bytes, davon 31 Header, mit 108 Stereo-Samples ADPCM.
+- **Paketverlust:** Jedes Paket enthält den Codec-Zustand. Lücken bis 8 Pakete werden überbrückt.
+- **Taktdrift:** Der Empfänger spielt je nach Pufferstand bis zu 0,2 % schneller oder langsamer.
+- **Neustart des Senders:** Eine Session-Nummer im Flash zählt hoch, ältere Pakete werden abgelehnt.
+  Wird der Flash des Senders gelöscht, den Empfänger einmal neu starten.
+
+## Bekannte Einschränkungen
+
+- Die Abtastrate der SPDIF-Quelle wird nicht erkannt, es gehen nur 44,1 kHz.
+- Die Schlüssel stehen im Quellcode.
 
 ## 🌟 Features v1.0
 
 | Feature | Beschreibung                    | Qualität |
 |---------|---------------------------------|-----|
 | **8-Bit ADPCM** | 2:1 Kompression                 | ⭐⭐⭐ |
-| **Sample Rate Conversion** | Auto 32k-96k → 44.1k            | ⭐⭐⭐ |
-| **Adaptive Jitter-Buffer** | Intelligente Latenz-Optimierung | ⭐⭐⭐⭐ |
+| **Sample Rate Conversion** | vorbereitet, noch ohne Erkennung            | ⭐⭐⭐ |
+| **Adaptive Jitter-Buffer** | Hält den Füllstand trotz Taktdrift | ⭐⭐⭐⭐ |
 | **HMAC-SHA256** | etwas Absicherung               | ⭐⭐⭐⭐ |
-| **Replay-Protection** | Timestamp-basiert               | ⭐⭐⭐⭐⭐ |
+| **Replay-Protection** | Session + Sequenz               | ⭐⭐⭐⭐⭐ |
 | **OLED Display** | Echtzeit-Status 128×64          | ⭐⭐⭐⭐ |
 
 ---
@@ -121,8 +140,7 @@ cargo espflash flash --release --port /dev/ttyUSB1
 | Bit Depth | 16-bit PCM |
 | Kanäle | 2 (Stereo) |
 | Kompression | 8-Bit ADPCM (2:1) |
-| THD+N | < 0.05% |
-| SNR | > 90 dB |
+| SNR | 35 bis 66 dB je nach Frequenz (Simulation) |
 | Frequenzgang | 20 Hz - 20 kHz (±0.5 dB) |
 
 ### Netzwerk
@@ -130,37 +148,25 @@ cargo espflash flash --release --port /dev/ttyUSB1
 |-----------|------|
 | Protokoll | ESP-NOW (WiFi 2.4 GHz) |
 | Verschlüsselung | AES-128-CCM + HMAC-SHA256 |
-| Bandbreite | ~706 kbps (Audio) |
-| Latenz | 55ms (±10ms) |
+| Bandbreite | ~706 kbps Audio, ~813 kbps mit Header |
+| Latenz | ~100 ms, vor allem Puffer |
 | Reichweite | ~50m (Indoor) |
-| Paket-Größe | 250 Bytes |
+| Paket-Größe | 249 Bytes, Funkrate 12 Mbit/s |
 
 ### Buffer-Strategie
 | Parameter | Wert |
 |-----------|------|
-| Jitter Buffer | 8192 Samples |
-| Target Latenz | ~93ms |
-| Min Buffer | 2048 Samples |
-| Max Buffer | 8192 Samples |
-| Adaptive | Ja (auto-adjust) |
+| Ziel-Füllstand | 4096 Samples (~93 ms) |
+| Maximum | 8192 Samples |
 
 ---
 
 ## 🔧 Konfiguration
 
-### Sample Rate ändern
+### Latenz gegen Stabilität
 ```rust
-// In beiden Programmen:
-const TARGET_SAMPLE_RATE: u32 = 48000; // oder 44100
-```
-
-### Buffer-Größe optimieren
-```rust
-// Sender (weniger Latenz):
-const BUFFER_SIZE: usize = 256;
-
-// Empfänger (mehr Stabilität):
-const JITTER_BUFFER_SIZE: usize = 16384;
+// receiver/src/main.rs, in Samples (44,1 pro Millisekunde):
+const BUFFER_TARGET: usize = 4096;
 ```
 
 ### ⚠️ WICHTIG: HMAC Secret ändern!
@@ -179,40 +185,21 @@ openssl rand -hex 16 | head -c 32
 
 ## 📺 OLED Display-Anzeigen
 
-### Sender Display:
-```
-┌──────────────────────┐
-│    SPDIF TX          │
-│                      │
-│ Pkts: 12345          │
-│ Rate: 44100Hz        │
-│ SRC: OFF             │
-│ Err: 0               │
-│                [ENC] │
-└──────────────────────┘
-```
+Das Display ist optional, ohne läuft alles andere normal.
 
-### Empfänger Display:
-```
-┌──────────────────────┐
-│    SPDIF RX          │
-│                      │
-│ Pkts: 12340          │
-│ Buf: 67%             │
-│ ████████░░░░░        │
-│ Err: 0               │
-│ U/R: 0/0       [ENC] │
-└──────────────────────┘
-```
+| Sender | Bedeutung |
+|--------|-----------|
+| Pkts | Vom Empfänger bestätigte Pakete |
+| Src | Quelle: SPDIF oder Testton |
+| Lost | Trotz Wiederholungen nicht bestätigt |
+| Drop | Nicht gesendet, weil der Sendepuffer voll war |
 
-**Legende:**
-- **Pkts:** Gesendete/Empfangene Pakete
-- **Rate:** Sample Rate (Hz)
-- **SRC:** Sample Rate Conversion aktiv
-- **Buf:** Buffer-Füllstand (%)
-- **Err:** Fehler-Counter
-- **U/R:** Underruns / Replay-Detected
-- **[ENC]:** Verschlüsselung aktiv
+| Empfänger | Bedeutung |
+|-----------|-----------|
+| Pkts | Empfangene Pakete |
+| Buf | Pufferstand, 50 % ist das Ziel |
+| Lost | Verlorene Pakete |
+| U/R/E | Unterläufe / abgelehnte Wiederholungen / ungültige Pakete |
 
 ---
 
@@ -233,19 +220,19 @@ GND → GND
 ### Kein Audio
 1. ✓ PCM5102 Jumper: FMT→GND, XSMT→3V3
 2. ✓ I2S Verkabelung korrekt?
-3. ✓ Buffer gefüllt? (Display: Buf > 50%)
+3. ✓ Buffer gefüllt? (Display: Buf um 50%)
 4. ✓ HMAC Secret identisch?
 
 ### Audio-Dropouts
 1. ✓ WiFi-Interferenzen? (Kanal ändern)
 2. ✓ Distanz reduzieren (<30m)
-3. ✓ Buffer vergrößern: `JITTER_BUFFER_SIZE = 16384`
+3. ✓ Buffer vergrößern: `BUFFER_TARGET = 8192`
 4. ✓ Display zeigt Underruns? → Buffer zu klein
 
 ### Hohe Fehlerrate
-1. ✓ Display: "Err" Counter hoch?
+1. ✓ Display: "U/R/E" Zähler hoch?
 2. ✓ HMAC Fehler? → Secret falsch
-3. ✓ Replay detected? → Zeit synchronisiert?
+3. ✓ Replay detected? → Flash des Senders gelöscht? Empfänger neu starten
 4. ✓ ESP32s neu starten
 
 ---
@@ -268,7 +255,7 @@ GND → GND
 ### Implementierte Features:
 - ✅ **AES-128-CCM** - Hardware-beschleunigte Verschlüsselung
 - ✅ **HMAC-SHA256** - Message Authentication
-- ✅ **Replay Protection** - Timestamp-basiert
+- ✅ **Replay Protection** - Session- und Sequenznummer
 - ✅ **Unique Keys** - PMK + LMK pro Peer
 
 ### Best Practices:
