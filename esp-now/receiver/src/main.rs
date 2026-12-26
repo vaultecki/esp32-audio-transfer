@@ -1,4 +1,5 @@
 use board::{
+    dac::{Dac, CHUNK_FRAMES},
     display::{self, Screen},
     radio::Radio,
 };
@@ -6,17 +7,9 @@ use common::{
     packet::{RECEIVER_MAC, SENDER_MAC},
     playback::PlaybackBuffer,
     stream::{Depacketizer, Rejected},
-    SAMPLE_RATE,
 };
 use esp_idf_svc::{
-    eventloop::EspSystemEventLoop,
-    hal::{
-        delay::BLOCK,
-        gpio::AnyIOPin,
-        i2s::{config::*, I2sDriver},
-        peripherals::Peripherals,
-    },
-    nvs::EspDefaultNvsPartition,
+    eventloop::EspSystemEventLoop, hal::peripherals::Peripherals, nvs::EspDefaultNvsPartition,
 };
 use log::info;
 use std::{
@@ -29,7 +22,6 @@ use std::{
 
 /// Angestrebter Pufferstand in Frames, ca. 93 ms Latenz
 const BUFFER_TARGET: usize = 4096;
-const CHUNK_FRAMES: usize = 128;
 
 #[derive(Default)]
 struct Stats {
@@ -103,18 +95,8 @@ fn main() -> anyhow::Result<()> {
     })?;
 
     // PCM5102: BCLK=GPIO15, WS=GPIO16, DATA=GPIO17
-    let mut i2s = I2sDriver::new_std_tx(
-        peripherals.i2s0,
-        &StdConfig::philips(SAMPLE_RATE, DataBitWidth::Bits16),
-        pins.gpio15,
-        pins.gpio17,
-        AnyIOPin::none(),
-        pins.gpio16,
-    )?;
-    i2s.tx_enable()?;
-
+    let mut dac = Dac::new(peripherals.i2s0, pins.gpio15, pins.gpio16, pins.gpio17)?;
     let mut frames = [[0i16; 2]; CHUNK_FRAMES];
-    let mut bytes = [0u8; CHUNK_FRAMES * 4];
     let mut last_log = Instant::now();
     board::raise_audio_priority();
     info!("Warte auf Sender");
@@ -122,10 +104,7 @@ fn main() -> anyhow::Result<()> {
     // Das blockierende I2S-Schreiben gibt den Takt vor.
     loop {
         buffer.lock().unwrap().read(&mut frames);
-        for (sample, out) in frames.as_flattened().iter().zip(bytes.chunks_exact_mut(2)) {
-            out.copy_from_slice(&sample.to_le_bytes());
-        }
-        i2s.write_all(&bytes, BLOCK)?;
+        dac.write(&frames)?;
 
         if last_log.elapsed() >= Duration::from_secs(5) {
             last_log = Instant::now();

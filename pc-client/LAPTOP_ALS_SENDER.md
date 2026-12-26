@@ -1,5 +1,8 @@
 # 💻 Laptop als Audio-Sender für Multi-Room System
 
+> Ursprüngliche Ideensammlung, teils überholt (z.B. Multicast). Die aktuelle Anleitung ist
+> [PYTHON_SENDER_README.md](PYTHON_SENDER_README.md).
+
 ## 🎯 Übersicht
 
 Statt DIR9001 + ESP32-Sender können Sie **direkt vom Laptop** streamen!

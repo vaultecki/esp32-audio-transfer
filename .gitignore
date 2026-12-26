@@ -67,3 +67,10 @@ target/
 config/
 data/
 
+
+# Rust / ESP-IDF
+/target/
+/.embuild/
+
+# WLAN-Zugangsdaten und Schlüssel
+/secrets.toml

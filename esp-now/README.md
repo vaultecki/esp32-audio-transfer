@@ -12,8 +12,8 @@ ESP32 Audio-Streaming-System mit ESP-NOW.
 |--------|--------|
 | `sender/` | Firmware: SPDIF (DIR9001) → ESP-NOW |
 | `receiver/` | Firmware: ESP-NOW → DAC (PCM5102) |
-| `common/` | Codec, Paketformat, Wiedergabepuffer, auf dem PC testbar |
-| `board/` | Funk und Display, von beiden benutzt |
+| `../common/` | Codec, Paketformat, Wiedergabepuffer, auf dem PC testbar |
+| `../board/` | Hardware-Code, gemeinsam mit [esp-udp](../esp-udp/README.md) |
 
 Zielboard ist das **ESP32-S3-DevKitC-1 (N16R8)**. GPIO22 bis 25 gibt es dort nicht,
 GPIO26 bis 37 sind intern für Flash und PSRAM belegt und dürfen nicht benutzt werden.
@@ -41,7 +41,6 @@ Taktkorrektur. Gut ist: rund 408 Pakete pro Sekunde, Puffer um 50 %, keine Unter
 ## Bekannte Einschränkungen
 
 - Die Abtastrate der SPDIF-Quelle wird nicht erkannt, es gehen nur 44,1 kHz.
-- Die Schlüssel stehen im Quellcode.
 
 ## 🌟 Features v1.0
 
@@ -108,9 +107,7 @@ source $HOME/export-esp.sh
 sudo pacman -S libxml2-legacy
 ```
 
-Die `Cargo.lock` nicht mit `cargo update` erneuern: Neuere Versionen von `ignore`,
-`globset` und `aligned` bauen nicht mit der esp-Toolchain 1.81. Der erste Build lädt
-ESP-IDF nach `.embuild/` (gut 3 GB).
+Weitere Hinweise zum Bauen stehen in der [Haupt-README](../README.md).
 
 ### 3. Bauen & Flashen
 ```bash
@@ -169,17 +166,8 @@ cargo espflash flash --release --port /dev/ttyUSB1
 const BUFFER_TARGET: usize = 4096;
 ```
 
-### ⚠️ WICHTIG: HMAC Secret ändern!
-```rust
-// In common/src/packet.rs, gilt für beide Programme:
-pub const HMAC_SECRET: &[u8] = b"IhrEigenesGeheimnis32BytesHier!!";
-//                            ^--- GENAU 32 Zeichen!
-```
-
-**Neues Secret generieren:**
-```bash
-openssl rand -hex 16 | head -c 32
-```
+### ⚠️ WICHTIG: Schlüssel ändern!
+Alle Schlüssel stehen in `secrets.toml` im Hauptordner, siehe [Haupt-README](../README.md).
 
 ---
 
@@ -259,18 +247,9 @@ GND → GND
 - ✅ **Unique Keys** - PMK + LMK pro Peer
 
 ### Best Practices:
-1. **Ändere alle Secrets:**
-   - `HMAC_SECRET` (32 Bytes)
-   - `PMK` (16 Bytes)
-   - `LMK` (16 Bytes)
+1. **Ändere alle Schlüssel** in `secrets.toml` (nicht im Git): `audio_key`, `espnow_pmk`, `espnow_lmk`
 
-2. **Sichere Speicherung:**
-   ```bash
-   # Secrets nicht im Git!
-   echo "*.secret" >> .gitignore
-   ```
-
-3. **Regelmäßige Updates:**
+2. **Regelmäßige Updates:**
    - Firmware-Updates mit neuem Key
    - Log-Analyse: Replay-Angriffe?
 
