@@ -24,9 +24,9 @@ DIR9001 Pin-Belegung:
 │ RXP0  → Toslink/Coax In
 │ RXN0  → Toslink/Coax In GND
 │ 
-│ BCO   → ESP32 GPIO26 (I2S BCK)
-│ LRCO  → ESP32 GPIO25 (I2S WS)
-│ DO    → ESP32 GPIO22 (I2S DATA)
+│ BCO   → ESP32 GPIO15 (I2S BCK)
+│ LRCO  → ESP32 GPIO16 (I2S WS)
+│ DO    → ESP32 GPIO17 (I2S DATA)
 │ 
 │ MCLK  → (optional) ESP32 GPIO0
 │ 
@@ -57,9 +57,9 @@ ESP32 → WM8804:
 ┌─────────────────┐
 │     ESP32 #2    │
 ├─────────────────┤
-│ GPIO26 → BCLK   │ → WM8804 Pin 15 (BCLK)
-│ GPIO25 → LRCK   │ → WM8804 Pin 16 (LRCLK)
-│ GPIO22 → DOUT   │ → WM8804 Pin 17 (DIN)
+│ GPIO15 → BCLK   │ → WM8804 Pin 15 (BCLK)
+│ GPIO16 → LRCK   │ → WM8804 Pin 16 (LRCLK)
+│ GPIO17 → DOUT   │ → WM8804 Pin 17 (DIN)
 │ GPIO0  → MCLK   │ → WM8804 Pin 12 (MCLKI)
 └─────────────────┘
 
@@ -68,9 +68,9 @@ WM8804 Konfiguration:
 │     WM8804       │
 ├──────────────────┤
 │ Pin 12: MCLKI  ← ESP32 GPIO0 (12.288 MHz)
-│ Pin 15: BCLK   ← ESP32 GPIO26
-│ Pin 16: LRCLK  ← ESP32 GPIO25
-│ Pin 17: DIN    ← ESP32 GPIO22
+│ Pin 15: BCLK   ← ESP32 GPIO15
+│ Pin 16: LRCLK  ← ESP32 GPIO16
+│ Pin 17: DIN    ← ESP32 GPIO17
 │ 
 │ Pin 1:  TXOP   → Toslink TX + (über 270Ω)
 │ Pin 2:  TXON   → Toslink TX -
@@ -112,18 +112,18 @@ ESP32 #2 → PCM5102:
 ┌─────────────────┐
 │     ESP32 #2    │
 ├─────────────────┤
-│ GPIO26 → BCK    │ → PCM5102 Pin 12 (BCK)
-│ GPIO25 → LRCK   │ → PCM5102 Pin 15 (LRCK)
-│ GPIO22 → DIN    │ → PCM5102 Pin 14 (DIN)
+│ GPIO15 → BCK    │ → PCM5102 Pin 12 (BCK)
+│ GPIO16 → LRCK   │ → PCM5102 Pin 15 (LRCK)
+│ GPIO17 → DIN    │ → PCM5102 Pin 14 (DIN)
 └─────────────────┘
 
 PCM5102 Konfiguration:
 ┌──────────────────┐
 │     PCM5102      │
 ├──────────────────┤
-│ Pin 12: BCK    ← ESP32 GPIO26
-│ Pin 15: LRCK   ← ESP32 GPIO25
-│ Pin 14: DIN    ← ESP32 GPIO22
+│ Pin 12: BCK    ← ESP32 GPIO15
+│ Pin 15: LRCK   ← ESP32 GPIO16
+│ Pin 14: DIN    ← ESP32 GPIO17
 │ 
 │ Pin 1:  OUT L  → Line Out Links
 │ Pin 2:  OUT R  → Line Out Rechts

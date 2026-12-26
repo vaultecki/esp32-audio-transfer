@@ -9,7 +9,7 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
 ## Sender-Seite (ESP32 #1)
 
 ### Komponenten:
-- 1× ESP32 DevKit Board
+- 1× ESP32-S3-DevKitC-1 (N16R8)
 - 1× DIR9001 SPDIF Receiver Modul
 - 1× SSD1306 OLED Display (128x64, I2C)
 - SPDIF-Quelle (CD-Player, etc.)
@@ -27,9 +27,9 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
       │  Toslink  │────────────▶│ RXP0   │            │        │
       │   Output  │   Optical    │ RXN0   │            │        │
       └───────────┘              │        │            │        │
-                                 │ BCO    ├───────────▶│ GPIO26 │
-                                 │ LRCO   ├───────────▶│ GPIO25 │
-                                 │ DO     ├───────────▶│ GPIO33 │
+                                 │ BCO    ├───────────▶│ GPIO15 │
+                                 │ LRCO   ├───────────▶│ GPIO16 │
+                                 │ DO     ├───────────▶│ GPIO17 │
                                  │        │            │        │
                                  │ VCC    ├────┐       │        │
                                  │ GND    ├──┐ │       │        │
@@ -45,7 +45,7 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
       │ VCC        ├──────────────────────────────────▶│ 3.3V   │
       │ GND        ├──────────────────────────────────▶│ GND    │
       │ SDA        ├──────────────────────────────────▶│ GPIO21 │
-      │ SCL        ├──────────────────────────────────▶│ GPIO22 │
+      │ SCL        ├──────────────────────────────────▶│ GPIO18 │
       └────────────┘                                   └────────┘
 ```
 
@@ -53,19 +53,22 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
 
 | Quelle | Signal | ESP32 Pin | Funktion |
 |--------|--------|-----------|----------|
-| DIR9001 | BCO | GPIO26 | I2S Bit Clock |
-| DIR9001 | LRCO | GPIO25 | I2S Word Select |
-| DIR9001 | DO | GPIO33 | I2S Data Input |
+| DIR9001 | BCO | GPIO15 | I2S Bit Clock |
+| DIR9001 | LRCO | GPIO16 | I2S Word Select |
+| DIR9001 | DO | GPIO17 | I2S Data Input |
 | DIR9001 | VCC | 3.3V | Stromversorgung |
 | DIR9001 | GND | GND | Masse |
 | OLED | VCC | 3.3V | Stromversorgung |
 | OLED | GND | GND | Masse |
 | OLED | SDA | GPIO21 | I2C Data |
-| OLED | SCL | GPIO22 | I2C Clock |
+| OLED | SCL | GPIO18 | I2C Clock |
 
 ### Hinweise Sender:
-- GPIO33 für I2S Data 
-- GPIO22 für OLED SCL
+- DIR9001 auf 24-Bit-I2S stellen (Format-Pins FMT0/FMT1, siehe Datenblatt)
+- Der DIR9001 gibt den Takt vor, der ESP32-S3 ist I2S-Slave
+- GPIO26 bis 37 nicht benutzen, sie sind intern für Flash und PSRAM belegt
+- GPIO17 für I2S Data 
+- GPIO18 für OLED SCL
 - I2C Pull-ups meist auf OLED-Modul vorhanden
 - Bei Problemen: 4.7kΩ Pull-ups extern hinzufügen
 
@@ -74,7 +77,7 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
 ## Empfänger-Seite (ESP32 #2)
 
 ### Komponenten:
-- 1× ESP32 DevKit Board
+- 1× ESP32-S3-DevKitC-1 (N16R8)
 - 1× PCM5102 DAC Modul
 - 1× SSD1306 OLED Display (128x64, I2C)
 - Aktiv-Lautsprecher oder Verstärker
@@ -90,9 +93,9 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
         ─────────              ─────────             ───────────
        │  Board │             │   DAC  │           │ Speakers  │
        │        │             │        │           │    or     │
-       │ GPIO26 ├────────────▶│ BCK    │           │ Amplifier │
-       │ GPIO25 ├────────────▶│ LRCK   │           │           │
-       │ GPIO33 ├────────────▶│ DIN    │           │           │
+       │ GPIO15 ├────────────▶│ BCK    │           │ Amplifier │
+       │ GPIO16 ├────────────▶│ LRCK   │           │           │
+       │ GPIO17 ├────────────▶│ DIN    │           │           │
        │        │             │        │           │           │
        │ 3.3V   ├─────┐       │ VIN    │           │           │
        │ GND    ├───┐ └──────▶│        │           │           │
@@ -110,7 +113,7 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
        │ 3.3V   ├───────────▶│ VCC        │
        │ GND    ├───────────▶│ GND        │
        │ GPIO21 ├───────────▶│ SDA        │
-       │ GPIO22 ├───────────▶│ SCL        │
+       │ GPIO18 ├───────────▶│ SCL        │
        └────────┘            └────────────┘
 ```
 
@@ -118,15 +121,15 @@ Die v1.0 Hardware fügt OLED Displays für Echtzeit-Status hinzu.
 
 | Ziel | Signal | ESP32 Pin | Funktion |
 |------|--------|-----------|----------|
-| PCM5102 | BCK | GPIO26 | I2S Bit Clock |
-| PCM5102 | LRCK | GPIO25 | I2S Word Select |
-| PCM5102 | DIN | GPIO33 | I2S Data Output |
+| PCM5102 | BCK | GPIO15 | I2S Bit Clock |
+| PCM5102 | LRCK | GPIO16 | I2S Word Select |
+| PCM5102 | DIN | GPIO17 | I2S Data Output |
 | PCM5102 | VIN | 3.3V | Stromversorgung |
 | PCM5102 | GND | GND | Masse |
 | OLED | VCC | 3.3V | Stromversorgung |
 | OLED | GND | GND | Masse |
 | OLED | SDA | GPIO21 | I2C Data |
-| OLED | SCL | GPIO22 | I2C Clock |
+| OLED | SCL | GPIO18 | I2C Clock |
 
 ### PCM5102 Konfiguration:
 
@@ -213,10 +216,10 @@ Optional: Ferrite Beads
    └──┬───┘  └──┬──┘         └────┬────┘
       │         │                 │
    GPIO21───────┘                 │
-   GPIO22─────────────────────────┘
-   GPIO26─────────────────────────┘
-   GPIO25─────────────────────────┘
-   GPIO33─────────────────────────┘
+   GPIO18─────────────────────────┘
+   GPIO15─────────────────────────┘
+   GPIO16─────────────────────────┘
+   GPIO17─────────────────────────┘
 ```
 
 ### Empfänger:
@@ -232,10 +235,10 @@ Optional: Ferrite Beads
    └──┬───┘  └──┬──┘         └────┬────┘
       │         │                 │
    GPIO21───────┘                 │
-   GPIO22─────────────────────────┘
-   GPIO26─────────────────────────┘
-   GPIO25─────────────────────────┘
-   GPIO33─────────────────────────┘
+   GPIO18─────────────────────────┘
+   GPIO15─────────────────────────┘
+   GPIO16─────────────────────────┘
+   GPIO17─────────────────────────┘
 ```
 
 ---

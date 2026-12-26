@@ -6,7 +6,7 @@
 
 | Menge | Bauteil | Beschreibung | Beispiel | Preis (ca.) |
 |-------|---------|--------------|----------|-------------|
-| 1 | ESP32 DevKit | ESP32-WROOM-32 Development Board | ESP32-DevKitC | 8€ |
+| 1 | ESP32-S3 DevKit | ESP32-S3-WROOM-1 (N16R8) Development Board | ESP32-S3-DevKitC-1 | 8€ |
 | 1 | DIR9001 Modul | SPDIF Receiver mit I2S Ausgang | Wie in Ihrem Link | 12€ |
 | 1 | SSD1306 OLED | 128×64 I2C Display | 0.96" OLED | 5€ |
 | 1 | Toslink Empfänger | Optischer Eingang (oft auf DIR9001-Modul) | TORX173 | - |
@@ -18,7 +18,7 @@
 
 | Menge | Bauteil | Beschreibung | Beispiel | Preis (ca.) |
 |-------|---------|--------------|----------|-------------|
-| 1 | ESP32 DevKit | ESP32-WROOM-32 Development Board | ESP32-DevKitC | 8€ |
+| 1 | ESP32-S3 DevKit | ESP32-S3-WROOM-1 (N16R8) Development Board | ESP32-S3-DevKitC-1 | 8€ |
 | 1 | PCM5102 Modul | I2S DAC Modul | Wie in Ihrem Link | 6€ |
 | 1 | SSD1306 OLED | 128×64 I2C Display | 0.96" OLED | 5€ |
 | 3 | Kondensator 100nF | Keramik, 50V | X7R/X5R | 0,30€ |
@@ -29,7 +29,7 @@
 | Menge | Bauteil | Beschreibung | Verwendung | Preis (ca.) |
 |-------|---------|--------------|------------|-------------|
 | 2 | Stromversorgung 5V | USB-Netzteil, min. 500mA | Beide ESP32 | 5€/Stk |
-| 2 | USB-Kabel | Micro-USB oder USB-C (je nach Board) | Programmierung & Strom | 3€/Stk |
+| 2 | USB-Kabel | USB-C | Programmierung & Strom | 3€/Stk |
 | 1 | Lochrasterplatine | 2× 10x15cm oder fertige Prototyping-Boards | Aufbau | 5€ |
 | - | Jumperkabel | Buchse-Buchse, Stecker-Buchse | Verbindungen | 5€ |
 | - | Lötmaterial | Lot, Litze | - | - |

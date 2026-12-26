@@ -6,25 +6,24 @@
 
 ```bash
 # 1. Hardware vorbereiten (5 min)
-- 2× ESP32 DevKit boards
+- 2× ESP32-S3-DevKitC-1 (N16R8)
 - 1× DIR9001 Modul
 - 1× PCM5102 Modul
 - Jumperkabel
 
 # 2. Rust installieren (10 min)
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-rustup target add xtensa-esp32-espidf
 cargo install espup
 espup install
-cargo install ldproxy cargo-espflash
+cargo install ldproxy espflash cargo-espflash
 
 # 3. Projekt bauen (10 min)
 cd sender && cargo build --release
 cd ../receiver && cargo build --release
 
 # 4. Flashen (5 min)
-cd sender && cargo espflash flash --release /dev/ttyUSB0
-cd receiver && cargo espflash flash --release /dev/ttyUSB1
+cd sender && cargo espflash flash --release --port /dev/ttyUSB0
+cd ../receiver && cargo espflash flash --release --port /dev/ttyUSB1
 
 # 5. Verkabeln & Testen
 # (siehe Verkabelungs-Tabelle unten)
@@ -38,11 +37,11 @@ cd receiver && cargo espflash flash --release /dev/ttyUSB1
 
 #### MINIMUM zum Testen:
 ```
-✓ 2× ESP32-DevKit (z.B. ESP32-WROOM-32)
+✓ 2× ESP32-S3-DevKitC-1 (N16R8)
 ✓ 1× DIR9001 Breakout Board
 ✓ 1× PCM5102 Breakout Board  
 ✓ 10× Jumperkabel Female-Female
-✓ 2× Micro-USB Kabel
+✓ 2× USB-C Kabel
 ✓ 1× SPDIF-Quelle (CD-Player, Laptop mit Toslink, etc.)
 ```
 
@@ -75,23 +74,18 @@ source $HOME/.cargo/env
 #### B) ESP32 Tools
 
 ```bash
-# ESP32 Rust Target
-rustup target add xtensa-esp32-espidf
-
 # ESP Toolchain Manager
 cargo install espup
 espup install
 
 # Zusätzliche Tools
-cargo install ldproxy cargo-espflash
+cargo install ldproxy espflash cargo-espflash
 ```
 
 **Umgebungsvariablen setzen:**
 ```bash
 # In ~/.bashrc oder ~/.zshrc:
-export LIBCLANG_PATH="$HOME/.espup/esp-clang/lib"
-export PATH="$HOME/.espup/esp-idf/master/bin:$PATH"
-source $HOME/.espup/export-esp.sh
+source $HOME/export-esp.sh
 ```
 
 Neustart Terminal!
@@ -124,8 +118,8 @@ cargo build --release
 #### A) Ports finden
 **Linux:**
 ```bash
-ls /dev/ttyUSB*
-# Normalerweise /dev/ttyUSB0 und /dev/ttyUSB1
+ls /dev/ttyUSB* /dev/ttyACM*
+# Je nach USB-Buchse und Wandlerchip ttyUSB oder ttyACM
 ```
 
 **macOS:**
@@ -161,9 +155,9 @@ cargo espflash flash --release --port /dev/ttyUSB1
 
 | DIR9001 Pin | ESP32 Pin | Funktion |
 |-------------|-----------|----------|
-| BCO         | GPIO26    | I2S Clock |
-| LRCO        | GPIO25    | I2S Word Select |
-| DO          | GPIO22    | I2S Data |
+| BCO         | GPIO15    | I2S Clock |
+| LRCO        | GPIO16    | I2S Word Select |
+| DO          | GPIO17    | I2S Data |
 | VCC         | 3V3       | Stromversorgung |
 | GND         | GND       | Masse |
 
@@ -173,9 +167,9 @@ cargo espflash flash --release --port /dev/ttyUSB1
 
 | ESP32 Pin | PCM5102 Pin | Funktion |
 |-----------|-------------|----------|
-| GPIO26    | BCK         | I2S Clock |
-| GPIO25    | LRCK        | I2S Word Select |
-| GPIO22    | DIN         | I2S Data |
+| GPIO15    | BCK         | I2S Clock |
+| GPIO16    | LRCK        | I2S Word Select |
+| GPIO17    | DIN         | I2S Data |
 | 3V3       | VIN         | Stromversorgung |
 | GND       | GND         | Masse |
 
@@ -196,13 +190,13 @@ cargo espflash flash --release --port /dev/ttyUSB1
 **Terminal 1 (Sender):**
 ```bash
 cd sender
-cargo espflash monitor /dev/ttyUSB0
+cargo espflash monitor --port /dev/ttyUSB0
 ```
 
 **Terminal 2 (Empfänger):**
 ```bash
 cd receiver
-cargo espflash monitor /dev/ttyUSB1
+cargo espflash monitor --port /dev/ttyUSB1
 ```
 
 #### B) Was Sie sehen sollten:

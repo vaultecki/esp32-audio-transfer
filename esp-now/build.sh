@@ -5,8 +5,11 @@
 
 set -e
 
-SENDER_PORT="/dev/ttyUSB0"
-RECEIVER_PORT="/dev/ttyUSB1"
+cd "$(dirname "$0")"
+
+# Überschreibbar, z.B.: SENDER_PORT=/dev/ttyACM0 ./build.sh
+SENDER_PORT="${SENDER_PORT:-/dev/ttyUSB0}"
+RECEIVER_PORT="${RECEIVER_PORT:-/dev/ttyUSB1}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -30,6 +33,7 @@ show_menu() {
     echo "7) Sender Monitor"
     echo "8) Empfänger Monitor"
     echo "9) Clean all"
+    echo "t) Sender mit Testton flashen (ohne SPDIF)"
     echo "0) Beenden"
     echo ""
 }
@@ -61,6 +65,16 @@ flash_sender() {
     cargo espflash flash --release --port ${SENDER_PORT}
     cd ..
     echo -e "${GREEN}✓ Sender flashed successfully${NC}"
+    echo ""
+}
+
+# Funktion: Sender mit Testton flashen
+flash_tone() {
+    echo -e "${YELLOW}Flashing Testton-Sender to ${SENDER_PORT}...${NC}"
+    cd sender
+    cargo espflash flash --release --features tone --port ${SENDER_PORT}
+    cd ..
+    echo -e "${GREEN}✓ Testton-Sender flashed successfully${NC}"
     echo ""
 }
 
@@ -97,8 +111,7 @@ monitor_receiver() {
 # Funktion: Clean
 clean_all() {
     echo -e "${YELLOW}Cleaning all build artifacts...${NC}"
-    cd sender && cargo clean && cd ..
-    cd receiver && cargo clean && cd ..
+    cargo clean
     echo -e "${GREEN}✓ Cleaned${NC}"
     echo ""
 }
@@ -138,6 +151,9 @@ while true; do
             ;;
         9)
             clean_all
+            ;;
+        t)
+            flash_tone
             ;;
         0)
             echo -e "${GREEN}Auf Wiedersehen!${NC}"
